@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Daily Roll Converter</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F4F2EC; --panel: #FFFFFF; --ink: #1B2430; --muted: #5E6773; --line: #D7D3CA; --line-strong: #B9B3A6;
+  --accent: #1F3A5F; --accent-ink: #FFFFFF; --zone: #ECEFF4; --zone-hot: #DCE5F2;
+  --pass: #2E7D4F; --warn: #A66A14; --fail: #B23A3A;
+  --tint-pass: #E4F1E8; --tint-warn: #FBEFD9; --tint-fail: #F7E1E1; --tint-info: #EAF0F8;
+  --mono-nums: tabular-nums;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #14181F; --panel: #1C222B; --ink: #E8E6E1; --muted: #A4ADB8; --line: #2E3641; --line-strong: #46505D;
+    --accent: #8FB3E0; --accent-ink: #0F1620; --zone: #202733; --zone-hot: #27354A;
+    --pass: #6BC48F; --warn: #E0B35A; --fail: #E07A7A;
+    --tint-pass: #1D2E24; --tint-warn: #342B18; --tint-fail: #3A2222; --tint-info: #1F2A3A;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #14181F; --panel: #1C222B; --ink: #E8E6E1; --muted: #A4ADB8; --line: #2E3641; --line-strong: #46505D;
+  --accent: #8FB3E0; --accent-ink: #0F1620; --zone: #202733; --zone-hot: #27354A;
+  --pass: #6BC48F; --warn: #E0B35A; --fail: #E07A7A;
+  --tint-pass: #1D2E24; --tint-warn: #342B18; --tint-fail: #3A2222; --tint-info: #1F2A3A;
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+*, *::before, *::after { box-sizing: inherit; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Atkinson Hyperlegible", -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 16px; line-height: 1.45; font-variant-numeric: var(--mono-nums); }
+main { max-width: 1120px; margin: 0 auto; padding: 28px 20px 64px; }
+h1 { font-size: 2rem; line-height: 1.1; margin: 0 0 8px; font-weight: 700; letter-spacing: -0.01em; }
+h2 { font-size: 1.1rem; margin: 0 0 10px; font-weight: 700; }
+h3 { font-size: .95rem; margin: 0 0 6px; font-weight: 700; }
+p { margin: 0 0 12px; }
+.lede { color: var(--muted); max-width: 66ch; margin-bottom: 22px; }
+.inputs { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .inputs { grid-template-columns: 1fr; } }
+.zone { border: 1.5px dashed var(--line-strong); background: var(--zone); border-radius: 10px; padding: 18px; min-height: 150px; position: relative; transition: background .12s, border-color .12s; }
+.zone.hot { background: var(--zone-hot); border-color: var(--accent); }
+.zone.loaded { border-style: solid; border-color: var(--accent); background: var(--panel); }
+.zone h2 { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.zone .opt { color: var(--muted); font-weight: 400; font-size: .9rem; }
+.zone .hint { color: var(--muted); font-size: .95rem; margin: 0 0 12px; }
+.zone .file { font-size: .95rem; margin-top: 6px; }
+.zone .file strong { word-break: break-all; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+button, .btn { font: inherit; font-weight: 700; border-radius: 8px; border: 1.5px solid var(--accent); padding: 8px 14px; cursor: pointer; background: var(--panel); color: var(--accent); }
+button.primary { background: var(--accent); color: var(--accent-ink); }
+button:disabled { opacity: .45; cursor: default; }
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button.quiet { border-color: var(--line-strong); color: var(--ink); font-weight: 400; }
+input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; z-index: 1; }
+.zone .row button { position: relative; z-index: 2; }
+label.field { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+label.field input, label.field select { font: inherit; color: var(--ink); background: var(--panel); border: 1.5px solid var(--line-strong); border-radius: 8px; padding: 7px 10px; min-width: 150px; }
+.settings { display: flex; flex-wrap: wrap; gap: 14px; align-items: end; margin: 16px 0 6px; }
+textarea { width: 100%; min-height: 120px; font: 13px/1.4 ui-monospace, Menlo, Consolas, monospace; color: var(--ink); background: var(--panel); border: 1.5px solid var(--line-strong); border-radius: 8px; padding: 8px; }
+section.results { margin-top: 28px; }
+.detected { background: var(--tint-info); border-left: 4px solid var(--accent); padding: 12px 14px; border-radius: 6px; margin-bottom: 16px; }
+.detected table { font-size: .92rem; margin-top: 6px; }
+.checks { list-style: none; padding: 0; margin: 0 0 18px; display: grid; gap: 6px; }
+.checks li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: start; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--panel); }
+.checks li .tag { font-weight: 700; font-size: .85rem; padding: 2px 8px; border-radius: 999px; text-align: center; }
+.checks li.pass .tag { background: var(--tint-pass); color: var(--pass); }
+.checks li.warn .tag { background: var(--tint-warn); color: var(--warn); }
+.checks li.fail .tag { background: var(--tint-fail); color: var(--fail); }
+.stats { display: flex; flex-wrap: wrap; gap: 22px; margin: 0 0 18px; }
+.stat { min-width: 120px; }
+.stat b { display: block; font-size: 1.6rem; line-height: 1.1; }
+.stat span { color: var(--muted); font-size: .9rem; }
+.tablewrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin-bottom: 14px; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+th { font-weight: 700; color: var(--muted); font-size: .85rem; position: sticky; top: 0; background: var(--panel); }
+td.vuid { letter-spacing: .04em; }
+td.m-Match { color: var(--pass); font-weight: 700; } td.m-No { color: var(--fail); font-weight: 700; } td.m-Check { color: var(--warn); font-weight: 700; }
+.muted { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 20px; align-items: center; }
+.toast { font-size: .95rem; color: var(--muted); }
+.snapshot { margin: 4px 0 24px; padding: 16px 18px 6px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); }
+.snapshot h2 span { font-weight: 400; font-size: .9rem; }
+.snapgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px 22px; margin-bottom: 16px; }
+@media (max-width: 760px) { .snapgrid { grid-template-columns: 1fr; } }
+.mini table { font-size: .88rem; }
+.mini th, .mini td { padding: 4px 8px; }
+.mini th { position: static; }
+.mini td.num { text-align: right; }
+.bar { display: inline-block; width: 72px; height: 8px; border-radius: 4px; background: var(--zone); vertical-align: middle; margin-right: 8px; overflow: hidden; }
+.bar > span { display: block; height: 100%; background: var(--accent); }
+.snapshot .actions { margin: 0 0 12px; }
+details { border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; margin-top: 18px; background: var(--panel); }
+summary { cursor: pointer; font-weight: 700; }
+details ul { margin: 8px 0 4px; padding-left: 20px; }
+footer { margin-top: 36px; color: var(--muted); font-size: .92rem; border-top: 1px solid var(--line); padding-top: 14px; }
+.hidden { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .zone { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Daily roll converter</h1>
+  <p class="lede">Drop the county’s daily voter file. Get DC’s standard 9-column roll, checked against the Local RV, with the QA done. Add the Local RV and you also get the day’s turnout by precinct, age, gender and probability band, plus a still-to-vote call list. Files are read inside this browser and never uploaded.</p>
+
+  <div class="inputs">
+    <div class="zone" id="zoneRoster">
+      <h2>County roster <span class="opt">CSV, Excel, or typed PDF</span></h2>
+      <p class="hint">Lampasas exports, Gregg check-in PDFs, plain Voter_ID tables, or a roll already in DC’s layout.</p>
+      <div class="row">
+        <button type="button" class="quiet" id="btnPaste">Paste PDF text instead</button>
+        <button type="button" class="quiet" id="btnSample">Try a synthetic sample</button>
+      </div>
+      <div class="file" id="rosterFile"></div>
+      <input type="file" id="fileRoster" accept=".csv,.txt,.xlsx,.xls,.pdf" aria-label="County roster file">
+    </div>
+    <div class="zone" id="zoneRV">
+      <h2>Local RV <span class="opt">optional, CSV or Excel</span></h2>
+      <p class="hint">The district’s registered voter file. Fills Age, Gender, Precinct, flags VUIDs that don’t belong to this district, and unlocks the daily snapshot.</p>
+      <div class="file" id="rvFile"></div>
+      <input type="file" id="fileRV" accept=".csv,.txt,.xlsx,.xls" aria-label="Local RV file">
+    </div>
+  </div>
+
+  <div id="pasteBox" class="hidden" style="margin-top:14px">
+    <label class="field" for="pdfText">PDF text (output of pdftotext, or copied from the PDF)</label>
+    <textarea id="pdfText" placeholder="No. Name                        State ID     Polling Place&#10;1   JANE Q SAMPLE               1000000001   City Hall - EV"></textarea>
+    <div class="row" style="margin-top:8px"><button type="button" id="btnUseText">Use this text</button></div>
+  </div>
+
+  <div class="settings">
+    <label class="field">County name<input type="text" id="county" placeholder="auto"></label>
+    <label class="field">County control total<input type="number" id="controlTotal" min="0" placeholder="auto if in file"></label>
+    <label class="field">Vote type<select id="voteType"><option value="auto">Auto (from polling place)</option><option value="EV">EV</option><option value="ABS">ABS</option><option value="ED">ED</option></select></label>
+    <label class="field">Date voted (if the file has none)<input type="date" id="dateVoted"></label>
+    <label class="field">Election date<input type="date" id="electionDate"></label>
+    <button type="button" class="primary" id="btnRun" disabled>Convert</button>
+  </div>
+  <p class="muted" id="status"></p>
+
+  <section class="results hidden" id="results">
+    <div class="detected" id="detected"></div>
+    <h2>Checks</h2>
+    <ul class="checks" id="checks"></ul>
+    <div class="stats" id="stats"></div>
+
+    <section class="snapshot hidden" id="snapshot" aria-label="Daily snapshot">
+      <h2>Daily snapshot <span class="muted">turnout so far, from votes already in the Local RV plus this file</span></h2>
+      <div class="stats" id="snapStats"></div>
+      <div class="snapgrid" id="snapGrid"></div>
+      <div class="actions">
+        <label class="field">Call list bands<select id="bands"><option value="AB">A and B</option><option value="A">A only</option><option value="ABC">A, B and C</option><option value="ALL">Everyone not yet voted</option></select></label>
+        <button type="button" class="primary" id="btnSaveToVote">Save still-to-vote list (CSV)</button>
+        <button type="button" class="quiet" id="btnCopyToVote">Copy list</button>
+        <span class="toast" id="snapToast"></span>
+      </div>
+      <h3 id="toVoteHead"></h3>
+      <div class="tablewrap"><table id="toVote"></table></div>
+    </section>
+
+    <div class="actions">
+      <button type="button" class="primary" id="btnSaveRoll">Save standard roll (CSV)</button>
+      <button type="button" id="btnSaveEx">Save exceptions (CSV)</button>
+      <button type="button" class="quiet" id="btnCopy">Copy roll to clipboard</button>
+      <span class="toast" id="toast"></span>
+    </div>
+    <h2>Standard roll <span class="muted" id="previewNote"></span></h2>
+    <div class="tablewrap"><table id="preview"></table></div>
+    <h2 id="exHead">Exceptions</h2>
+    <div class="tablewrap"><table id="exceptions"></table></div>
+  </section>
+
+  <details>
+    <summary>How detection works</summary>
+    <ul>
+      <li><b>DC standard roll:</b> a header with VUID, VOTE TYPE and DATE Voted passes straight through, which lets you re-check a roll you already built.</li>
+      <li><b>Lampasas County export:</b> Voter_ID, Timestamp and Polling_Place in the header. Skips the election metadata rows, reads the county total from Net_Total_Voters_By_Polls, drops the duplicated column block, turns the Excel timestamp into a date, and reads the vote type from the Polling_Place prefix.</li>
+      <li><b>Plain voter table:</b> any file with an ID column (Voter_ID, VUID, State ID) and a name column. Date and vote type come from the file if present, otherwise from the settings above.</li>
+      <li><b>Typed PDF:</b> lines shaped like “No. Name State ID Polling Place”, as Gregg County posts them. Report date from the header, vote type from the polling place suffix, names flipped to LAST, FIRST MIDDLE.</li>
+      <li><b>Local RV:</b> any file with a VUID column. Age, Gender, Precinct (or Precint_Single), Priority ID, Affiliated, Parent, VOTE TYPE and DATE Voted are used when present.</li>
+      <li><b>Daily snapshot:</b> needs the Local RV. A voter counts as voted when the RV already records a vote or their VUID is in this file. The still-to-vote list is everyone else in the chosen probability bands, highest probability first.</li>
+      <li>New counties get a new rule here, not a new manual procedure.</li>
+    </ul>
+  </details>
+
+  <footer>
+    <p>Pilot for Stage 10.1.2 Process Rolls. For a typed roster this replaces the file-format decision, PDF to CSV conversion, the paste into eRolls, the vote-type and date-voted triggers, the VUID XLOOKUP, the copy to Aggregate and the Check Pivot. Still manual: obtaining the file, keying handwritten pages, and the judgment on whether turnout looks reasonable. The snapshot is the first piece of a do-it-yourself version: a district with its own RV and the county’s daily file gets a turnout read and a call list without the full service.</p>
+  </footer>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script>
+/* DC Daily Roll Converter — core logic (no DOM). Standard roll = 9 columns:
+   County Name, VUID, Name, Age, Gender, Precinct, ACTIVITYDATE, DATE Voted, VOTE TYPE */
+var RollCore = (function () {
+  'use strict';
+
+  var STD_COLS = ['County Name', 'VUID', 'Name', 'Age', 'Gender', 'Precinct', 'ACTIVITYDATE', 'DATE Voted', 'VOTE TYPE'];
+
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function fmtDate(d) { return d ? d.getUTCFullYear() + '-' + pad2(d.getUTCMonth() + 1) + '-' + pad2(d.getUTCDate()) : ''; }
+  function fmtDateTime(d) {
+    if (!d) return '';
+    return fmtDate(d) + ' ' + pad2(d.getUTCHours()) + ':' + pad2(d.getUTCMinutes());
+  }
+  function dateOnly(d) { return d ? new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate())) : null; }
+
+  // Excel serial (days since 1899-12-30) -> UTC Date
+  function serialToDate(n) {
+    if (typeof n !== 'number' || !isFinite(n) || n < 20000 || n > 80000) return null;
+    var ms = Math.round((n - 25569) * 86400000);
+    return new Date(ms);
+  }
+
+  // Loose date parser: Date, Excel serial, M/D/YYYY, MM-DD-YYYY, YYYY-MM-DD, with optional time
+  function parseDate(v) {
+    if (v === null || v === undefined || v === '') return null;
+    if (v instanceof Date) return isNaN(v) ? null : new Date(Date.UTC(v.getFullYear(), v.getMonth(), v.getDate(), v.getHours(), v.getMinutes()));
+    if (typeof v === 'number') return serialToDate(v);
+    var s = String(v).trim();
+    if (/^\d{5}(\.\d+)?$/.test(s)) return serialToDate(parseFloat(s));
+    var m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{2}))?/);
+    if (m) return new Date(Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)));
+    m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{2,4})(?:\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?)?/);
+    if (m) {
+      var y = +m[3]; if (y < 100) y += 2000;
+      var h = +(m[4] || 0); var ap = m[6];
+      if (ap) { ap = ap.toUpperCase(); if (ap === 'PM' && h < 12) h += 12; if (ap === 'AM' && h === 12) h = 0; }
+      return new Date(Date.UTC(y, +m[1] - 1, +m[2], h, +(m[5] || 0)));
+    }
+    return null;
+  }
+
+  function cleanVuid(v) {
+    if (v === null || v === undefined) return '';
+    var s = String(v).trim();
+    if (/^\d+(\.0+)?$/.test(s)) s = s.replace(/\.0+$/, '');
+    return s.replace(/\s+/g, '');
+  }
+  function vuidOk(s) { return /^\d{10}$/.test(s); }
+
+  function norm(s) { return String(s === null || s === undefined ? '' : s).trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''); }
+
+  // FIRST MIDDLE LAST [SUFFIX] -> LAST, FIRST MIDDLE [SUFFIX]
+  var SUFFIX = { jr: 1, sr: 1, ii: 1, iii: 1, iv: 1 };
+  function firstLastToStandard(name) {
+    var t = String(name || '').trim().replace(/\s+/g, ' ').split(' ');
+    if (t.length < 2) return name || '';
+    var suffix = '';
+    if (SUFFIX[t[t.length - 1].toLowerCase().replace(/\./g, '')] && t.length > 2) { suffix = ' ' + t.pop(); }
+    var last = t.pop();
+    return (last + ', ' + t.join(' ') + suffix).toUpperCase();
+  }
+
+  function voteTypeFrom(polling, dateVoted, electionDate, override) {
+    if (override && override !== 'auto') return override;
+    var p = String(polling || '').toUpperCase();
+    if (/\b(MAIL|ABS|BALLOT BY MAIL|BBM|ABSENTEE)\b/.test(p)) return 'ABS';
+    if (/(^|[^A-Z])ED($|[^A-Z])|ELECTION DAY/.test(p)) return 'ED';
+    if (/(^|[^A-Z])EV($|[^A-Z])|EARLY/.test(p)) return 'EV';
+    if (electionDate && dateVoted && fmtDate(dateVoted) === fmtDate(electionDate)) return 'ED';
+    if (dateVoted) return 'EV';
+    return '';
+  }
+
+  // ---- header finding in an array-of-arrays ----
+  function findHeaderRow(aoa, mustHave) {
+    for (var i = 0; i < Math.min(aoa.length, 40); i++) {
+      var keys = (aoa[i] || []).map(norm);
+      var ok = mustHave.every(function (group) { return group.some(function (k) { return keys.indexOf(k) >= 0; }); });
+      if (ok) return i;
+    }
+    return -1;
+  }
+  function colIndex(headerRow, candidates) {
+    var keys = headerRow.map(norm);
+    for (var c = 0; c < candidates.length; c++) { var i = keys.indexOf(candidates[c]); if (i >= 0) return i; }
+    return -1;
+  }
+  var META_KEYS = { net_total_voters_by_polls: 1, total_voters: 1, total: 1, election_date: 1, election_name: 1 };
+  function pickMetaValue(aoa, i, j) {
+    var below = (aoa[i + 1] || [])[j]; var right = (aoa[i] || [])[j + 1];
+    var cands = [below, right];
+    for (var c = 0; c < cands.length; c++) { var v = cands[c]; if (v !== undefined && v !== null && String(v).trim() !== '' && !META_KEYS[norm(v)]) return v; }
+    return undefined;
+  }
+  function scanMeta(aoa, headerIdx) {
+    var meta = {};
+    for (var i = 0; i < headerIdx; i++) {
+      var r = aoa[i] || [];
+      for (var j = 0; j < r.length; j++) {
+        var k = norm(r[j]); if (!k || !META_KEYS[k]) continue;
+        var v = pickMetaValue(aoa, i, j); if (v === undefined) continue;
+        if (k === 'net_total_voters_by_polls' || k === 'total_voters' || k === 'total') { var n = parseInt(v, 10); if (!isNaN(n)) meta.controlTotal = n; }
+        else if (k === 'election_date') { var d = parseDate(v); if (d) meta.electionDate = d; }
+        else if (k === 'election_name') meta.electionName = String(v);
+      }
+    }
+    return meta;
+  }
+
+  // ---- profiles ----
+  var profiles = [
+    {
+      id: 'dc-standard', label: 'DC standard roll (passthrough)',
+      detect: function (aoa) { var h = findHeaderRow(aoa, [['vuid'], ['vote_type'], ['date_voted']]); return h >= 0 ? h : -1; },
+      parse: function (aoa, h, opts) {
+        var H = aoa[h];
+        var ci = { county: colIndex(H, ['county_name', 'county']), vuid: colIndex(H, ['vuid']), name: colIndex(H, ['name']), age: colIndex(H, ['age']), gender: colIndex(H, ['gender']), precinct: colIndex(H, ['precinct']), act: colIndex(H, ['activitydate', 'activity_date']), dv: colIndex(H, ['date_voted']), vt: colIndex(H, ['vote_type']), site: colIndex(H, ['ev_site', 'polling_place']) };
+        var rows = [];
+        for (var i = h + 1; i < aoa.length; i++) {
+          var r = aoa[i]; if (!r || cleanVuid(r[ci.vuid]) === '') continue;
+          var act = parseDate(r[ci.act]); var dv = parseDate(r[ci.dv]) || dateOnly(act);
+          rows.push({ county: ci.county >= 0 ? r[ci.county] : '', vuid: cleanVuid(r[ci.vuid]), name: r[ci.name] || '', age: ci.age >= 0 ? r[ci.age] : '', gender: ci.gender >= 0 ? r[ci.gender] : '', precinct: ci.precinct >= 0 ? r[ci.precinct] : '', act: act || dv, hasTime: !!act, dateVoted: dv, voteType: ci.vt >= 0 && r[ci.vt] ? String(r[ci.vt]).toUpperCase() : voteTypeFrom('', dv, opts.electionDate, opts.voteTypeOverride), polling: ci.site >= 0 ? r[ci.site] : '', sourcePrecinct: ci.precinct >= 0 ? r[ci.precinct] : '' });
+        }
+        return { rows: rows, mapping: [['County Name', H[ci.county]], ['VUID', H[ci.vuid]], ['Name', H[ci.name]], ['ACTIVITYDATE', H[ci.act]], ['DATE Voted', H[ci.dv]], ['VOTE TYPE', H[ci.vt]]], headerRow: h };
+      }
+    },
+    {
+      id: 'lampasas-ev', label: 'Lampasas County EV export (Voter_ID / Timestamp / Polling_Place)',
+      detect: function (aoa) { var h = findHeaderRow(aoa, [['voter_id'], ['timestamp'], ['polling_place']]); return h >= 0 ? h : -1; },
+      parse: function (aoa, h, opts) {
+        var H = aoa[h];
+        var ci = { vuid: colIndex(H, ['voter_id']), name: colIndex(H, ['voter_name']), ts: colIndex(H, ['timestamp']), pp: colIndex(H, ['polling_place']), pct: colIndex(H, ['precinct']) };
+        var dropped = H.filter(function (c) { return /2$/.test(String(c || '')) || norm(c) === 'captured_reason'; }).length;
+        var rows = [];
+        for (var i = h + 1; i < aoa.length; i++) {
+          var r = aoa[i]; if (!r || cleanVuid(r[ci.vuid]) === '') continue;
+          var ts = parseDate(r[ci.ts]); var act = ts || opts.dateOverride || null; var dv = dateOnly(act);
+          rows.push({ county: opts.county || '', vuid: cleanVuid(r[ci.vuid]), name: r[ci.name] || '', age: '', gender: '', precinct: '', act: act, hasTime: !!ts, dateVoted: dv, voteType: voteTypeFrom(r[ci.pp], dv, opts.electionDate, opts.voteTypeOverride), polling: r[ci.pp] || '', sourcePrecinct: r[ci.pct] || '' });
+        }
+        return { rows: rows, mapping: [['VUID', H[ci.vuid]], ['Name', H[ci.name]], ['ACTIVITYDATE', H[ci.ts] + ' (Excel serial)'], ['DATE Voted', 'Timestamp, date part'], ['VOTE TYPE', 'Polling_Place prefix (EV- / ED / Mail)'], ['Dropped', dropped + ' duplicate or empty columns']], headerRow: h };
+      }
+    },
+    {
+      id: 'generic-table', label: 'Voter ID + name table (no timestamp)',
+      detect: function (aoa) { var h = findHeaderRow(aoa, [['voter_id', 'vuid', 'state_id', 'voter_unique_id', 'id'], ['voter_name', 'name', 'full_name']]); return h >= 0 ? h : -1; },
+      parse: function (aoa, h, opts) {
+        var H = aoa[h];
+        var ci = { vuid: colIndex(H, ['voter_id', 'vuid', 'state_id', 'voter_unique_id', 'id']), name: colIndex(H, ['voter_name', 'name', 'full_name']), pct: colIndex(H, ['precinct', 'pct']), pp: colIndex(H, ['polling_place', 'location', 'voting_location', 'site']), dt: colIndex(H, ['date', 'date_voted', 'vote_date', 'activity_date', 'activitydate', 'timestamp', 'check_in', 'time']) , vt: colIndex(H, ['vote_type', 'voting_type', 'type']) };
+        var rows = [];
+        for (var i = h + 1; i < aoa.length; i++) {
+          var r = aoa[i]; if (!r || cleanVuid(r[ci.vuid]) === '') continue;
+          var ts = ci.dt >= 0 ? parseDate(r[ci.dt]) : null; var act = ts || opts.dateOverride || null; var dv = dateOnly(act);
+          var vt = ci.vt >= 0 && r[ci.vt] ? String(r[ci.vt]).toUpperCase() : voteTypeFrom(ci.pp >= 0 ? r[ci.pp] : '', dv, opts.electionDate, opts.voteTypeOverride);
+          rows.push({ county: opts.county || '', vuid: cleanVuid(r[ci.vuid]), name: r[ci.name] || '', age: '', gender: '', precinct: '', act: act, hasTime: !!(ts && (ts.getUTCHours() || ts.getUTCMinutes())), dateVoted: dv, voteType: vt, polling: ci.pp >= 0 ? r[ci.pp] : '', sourcePrecinct: ci.pct >= 0 ? r[ci.pct] : '' });
+        }
+        return { rows: rows, mapping: [['VUID', H[ci.vuid]], ['Name', H[ci.name]], ['DATE Voted', ci.dt >= 0 ? H[ci.dt] : 'not in file: use the date override'], ['VOTE TYPE', ci.vt >= 0 ? H[ci.vt] : 'derived (override or polling place)']], headerRow: h };
+      }
+    }
+  ];
+
+  // Gregg-style typed PDF: "No. Name State ID Polling Place" lines
+  function parsePdfLines(lines, opts) {
+    var meta = {}; var rows = []; var header = lines.slice(0, 6).join(' ');
+    var md = header.match(/(\d{2})-(\d{2})-(\d{4})/); if (md) meta.fileDate = new Date(Date.UTC(+md[3], +md[1] - 1, +md[2]));
+    var segs = lines.slice(0, 3).join('  ').split(/\s{2,}/); for (var q = 0; q < segs.length; q++) { if (/\b(ISD|CISD)\b/.test(segs[q])) { meta.juri = segs[q].trim(); break; } }
+    var cm = lines.join('\n').match(/([A-Z][A-Za-z .'-]+?) County\b/); if (cm) meta.county = cm[1].trim();
+    var re = /^\s*(?:(\d+)\s+)?(.*?)\s+(\d{10})\s+(.*?)\s*$/;
+    lines.forEach(function (ln) {
+      var m = ln.match(re); if (!m) return;
+      var nm = m[2].trim(); if (!nm || /State ID|Name/i.test(nm) && /Polling/i.test(m[4])) return;
+      var act = opts.dateOverride || meta.fileDate || null; var dv = dateOnly(act);
+      rows.push({ county: opts.county || meta.county || '', vuid: m[3], name: nm.indexOf(',') >= 0 ? nm : firstLastToStandard(nm), age: '', gender: '', precinct: '', act: act, hasTime: false, dateVoted: dv, voteType: voteTypeFrom(m[4], dv, opts.electionDate, opts.voteTypeOverride), polling: m[4], sourcePrecinct: '' });
+    });
+    return { rows: rows, meta: meta, mapping: [['VUID', 'State ID (10 digits)'], ['Name', 'Name, flipped to LAST, FIRST MIDDLE'], ['DATE Voted', meta.fileDate ? 'Report date in header' : 'date override'], ['VOTE TYPE', 'Polling Place suffix (- EV / - ED / Mail)']], headerRow: 0 };
+  }
+
+  // ---- Local RV ----
+  function loadRV(aoa) {
+    var h = findHeaderRow(aoa, [['vuid', 'voter_id', 'state_id']]); if (h < 0) return null;
+    var H = aoa[h];
+    var ci = { vuid: colIndex(H, ['vuid', 'voter_id', 'state_id']), name: colIndex(H, ['name', 'voter_name']), age: colIndex(H, ['age']), gender: colIndex(H, ['gender', 'sex']), precinct: colIndex(H, ['precinct', 'precinct_single', 'precint_single']), priority: colIndex(H, ['priority_id_single', 'priority_id', 'priority']), aff: colIndex(H, ['affiliated']), parent: colIndex(H, ['parent']), emp: colIndex(H, ['employee', 'emp']), vt: colIndex(H, ['vote_type']), dv: colIndex(H, ['date_voted']), county: colIndex(H, ['county_name', 'county']) };
+    var map = {}; var n = 0;
+    for (var i = h + 1; i < aoa.length; i++) {
+      var r = aoa[i]; if (!r) continue; var v = cleanVuid(r[ci.vuid]); if (!v) continue; n++;
+      map[v] = { name: ci.name >= 0 ? r[ci.name] : '', age: ci.age >= 0 ? r[ci.age] : '', gender: ci.gender >= 0 ? r[ci.gender] : '', precinct: ci.precinct >= 0 ? r[ci.precinct] : '', priority: ci.priority >= 0 ? r[ci.priority] : '', aff: ci.aff >= 0 ? r[ci.aff] : '', parent: ci.parent >= 0 ? r[ci.parent] : '', emp: ci.emp >= 0 ? r[ci.emp] : '', vt: ci.vt >= 0 ? r[ci.vt] : '', dv: ci.dv >= 0 ? parseDate(r[ci.dv]) : null, county: ci.county >= 0 ? r[ci.county] : '' };
+    }
+    return { map: map, count: n, hasVoted: ci.dv >= 0 || ci.vt >= 0, hasEnrich: ci.age >= 0 || ci.gender >= 0 || ci.precinct >= 0, cols: ci };
+  }
+
+  // ---- main conversion ----
+  function convert(parsed, rv, opts) {
+    var rows = parsed.rows; var seen = {}; var out = []; var exceptions = [];
+    var byDate = {}; var byType = {}; var matched = 0; var already = 0; var bad = 0; var dups = 0;
+    rows.forEach(function (r, idx) {
+      var ex = [];
+      if (!vuidOk(r.vuid)) { bad++; ex.push('VUID is ' + r.vuid.length + ' digits'); }
+      if (seen[r.vuid]) { dups++; ex.push('Duplicate of row ' + seen[r.vuid]); } else seen[r.vuid] = idx + 1;
+      var hit = rv && rv.map[r.vuid];
+      var std = { 'County Name': r.county || (hit && hit.county) || opts.county || '', 'VUID': r.vuid, 'Name': (hit && hit.name) || r.name || '', 'Age': hit ? hit.age : (r.age || ''), 'Gender': hit ? hit.gender : (r.gender || ''), 'Precinct': hit ? hit.precinct : (r.precinct || ''), 'ACTIVITYDATE': r.hasTime ? fmtDateTime(r.act) : fmtDate(r.act), 'DATE Voted': fmtDate(r.dateVoted), 'VOTE TYPE': r.voteType || '' };
+      if (rv) {
+        if (hit) { matched++; if (rv.hasVoted && (hit.dv || (hit.vt && String(hit.vt).trim()))) { already++; ex.push('Already recorded as voted' + (hit.dv ? ' on ' + fmtDate(hit.dv) : '')); } }
+        else ex.push('NO MATCH in Local RV');
+      }
+      if (!r.dateVoted) ex.push('No date voted');
+      if (!r.voteType) ex.push('No vote type');
+      var dk = std['DATE Voted'] || '(none)'; byDate[dk] = (byDate[dk] || 0) + 1;
+      var tk = std['VOTE TYPE'] || '(none)'; byType[tk] = (byType[tk] || 0) + 1;
+      out.push({ std: std, match: rv ? (hit ? (ex.length ? 'Check' : 'Match') : 'No match') : '', priority: hit ? hit.priority : '', aff: hit ? hit.aff : '', parent: hit ? hit.parent : '', polling: r.polling, sourcePrecinct: r.sourcePrecinct, issues: ex, row: idx + 1 });
+      if (ex.length) exceptions.push({ row: idx + 1, vuid: r.vuid, name: std.Name || r.name, sourcePrecinct: r.sourcePrecinct, polling: r.polling, issue: ex.join('; ') });
+    });
+    var checks = [];
+    var ct = opts.controlTotal;
+    if (ct) checks.push({ status: rows.length === ct ? 'pass' : 'fail', text: 'Row count ' + rows.length + (rows.length === ct ? ' matches' : ' does not match') + ' the county total of ' + ct });
+    else checks.push({ status: 'warn', text: rows.length + ' rows parsed. No county control total to compare against; enter one if the file or email states it' });
+    checks.push({ status: bad ? 'fail' : 'pass', text: bad ? bad + ' VUID' + (bad > 1 ? 's are' : ' is') + ' not 10 digits' : 'Every VUID is 10 digits' });
+    checks.push({ status: dups ? 'warn' : 'pass', text: dups ? dups + ' duplicate VUID' + (dups > 1 ? 's' : '') + ' inside this file' : 'No duplicate VUIDs inside this file' });
+    var dkeys = Object.keys(byDate);
+    checks.push({ status: dkeys.length === 1 && dkeys[0] !== '(none)' ? 'pass' : (byDate['(none)'] ? 'fail' : 'warn'), text: byDate['(none)'] ? byDate['(none)'] + ' rows have no date voted' : (dkeys.length === 1 ? 'All rows voted on ' + dkeys[0] : 'Rows span ' + dkeys.length + ' dates (cumulative file, or corrections to prior days)') });
+    var tkeys = Object.keys(byType).filter(function (k) { return k !== '(none)'; });
+    checks.push({ status: byType['(none)'] ? 'fail' : 'pass', text: byType['(none)'] ? byType['(none)'] + ' rows have no vote type' : 'Vote type set on every row: ' + tkeys.map(function (k) { return k + ' ' + byType[k]; }).join(', ') });
+    if (rv) {
+      var um = rows.length - matched;
+      checks.push({ status: um === 0 ? 'pass' : (um / Math.max(rows.length, 1) > 0.1 ? 'fail' : 'warn'), text: matched + ' of ' + rows.length + ' VUIDs found in the Local RV (' + rv.count + ' voters loaded)' + (um ? '; ' + um + ' need a Who Am I lookup or are outside the district' : '') });
+      if (rv.hasVoted) checks.push({ status: already ? 'warn' : 'pass', text: already ? already + ' voters already carry a vote in this RV. Expected if the RV is from the end of a cycle; otherwise this file is cumulative or a re-post' : 'No voter in this file was already recorded as voted' });
+    } else checks.push({ status: 'warn', text: 'No Local RV loaded: Age, Gender, Precinct left blank and no match check' });
+    return { out: out, exceptions: exceptions, checks: checks, byDate: byDate, byType: byType, stats: { rows: rows.length, matched: matched, already: already, bad: bad, dups: dups } };
+  }
+
+  function csvEscape(v) { var s = v === null || v === undefined ? '' : String(v); return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }
+  function toCsv(result) {
+    var lines = [STD_COLS.map(csvEscape).join(',')];
+    result.out.forEach(function (o) { lines.push(STD_COLS.map(function (c) { return csvEscape(o.std[c]); }).join(',')); });
+    return lines.join('\r\n') + '\r\n';
+  }
+  function exceptionsCsv(result) {
+    var lines = ['Row,VUID,Name,Source precinct,Polling place,Issue'];
+    result.exceptions.forEach(function (e) { lines.push([e.row, e.vuid, e.name, e.sourcePrecinct, e.polling, e.issue].map(csvEscape).join(',')); });
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  // ---- daily snapshot: turnout by segment plus a still-to-vote list (needs the Local RV) ----
+  var AGE_ORDER = ['18-29', '30-39', '40-49', '50-64', '65+', 'Unknown'];
+  var PRI_ORDER = ['A', 'B', 'C', 'D', 'Y'];
+  var GENDER_ORDER = ['Male', 'Female', 'Not declared'];
+  function ageBand(a) { var n = parseInt(a, 10); if (isNaN(n)) return 'Unknown'; if (n < 30) return '18-29'; if (n < 40) return '30-39'; if (n < 50) return '40-49'; if (n < 65) return '50-64'; return '65+'; }
+  function priBand(p) { var s = String(p === null || p === undefined ? '' : p).trim().toUpperCase().charAt(0); return PRI_ORDER.indexOf(s) >= 0 ? s : (s ? 'Other' : 'None'); }
+  function genderBand(g) { var s = String(g === null || g === undefined ? '' : g).trim().toUpperCase().charAt(0); return s === 'M' ? 'Male' : s === 'F' ? 'Female' : 'Not declared'; }
+  function truthy(v) { var s = String(v === null || v === undefined ? '' : v).trim().toUpperCase(); return s === 'TRUE' || s === 'YES' || s === 'Y' || s === '1' || s === 'X'; }
+  function snapshot(rv, result, bands) {
+    // bands: array of priority letters to include in the call list, or null for everyone not yet voted
+    var inFile = {};
+    if (result) result.out.forEach(function (o) { if (rv.map[o.std.VUID]) inFile[o.std.VUID] = true; });
+    var groups = { precinct: {}, age: {}, gender: {}, priority: {} };
+    var registered = 0, votedN = 0, newToday = 0, affReg = 0, affVoted = 0;
+    var hasAff = rv.cols.aff >= 0, hasPri = rv.cols.priority >= 0, hasParent = rv.cols.parent >= 0, hasEmp = rv.cols.emp >= 0;
+    var toVote = [];
+    Object.keys(rv.map).forEach(function (v) {
+      var h = rv.map[v]; registered++;
+      var recorded = !!(h.dv || (h.vt && String(h.vt).trim()));
+      var didVote = !!inFile[v] || recorded;
+      if (inFile[v] && !recorded) newToday++;
+      if (didVote) votedN++;
+      var aff = hasAff && truthy(h.aff); if (aff) { affReg++; if (didVote) affVoted++; }
+      var keys = { precinct: String(h.precinct === null || h.precinct === undefined ? '' : h.precinct).trim() || 'Unknown', age: ageBand(h.age), gender: genderBand(h.gender), priority: priBand(h.priority) };
+      Object.keys(keys).forEach(function (g) { var k = keys[g]; var b = groups[g][k]; if (!b) b = groups[g][k] = { label: k, registered: 0, voted: 0 }; b.registered++; if (didVote) b.voted++; });
+      if (!didVote && (!hasPri || !bands || bands.indexOf(priBand(h.priority)) >= 0)) {
+        toVote.push({ vuid: v, name: h.name || '', age: h.age === null || h.age === undefined ? '' : h.age, gender: h.gender || '', precinct: h.precinct === null || h.precinct === undefined ? '' : h.precinct, priority: h.priority === null || h.priority === undefined ? '' : h.priority, affiliated: hasAff ? (aff ? 'Yes' : '') : '', parent: hasParent ? (truthy(h.parent) ? 'Yes' : '') : '', employee: hasEmp ? (truthy(h.emp) ? 'Yes' : '') : '' });
+      }
+    });
+    function rowsOf(g, order) {
+      var arr = Object.keys(groups[g]).map(function (k) { return groups[g][k]; });
+      if (order) arr.sort(function (a, b) { return order.indexOf(a.label) - order.indexOf(b.label); });
+      else arr.sort(function (a, b) { return b.registered - a.registered || String(a.label).localeCompare(String(b.label)); });
+      arr.forEach(function (b) { b.pct = b.registered ? b.voted / b.registered : 0; });
+      return arr;
+    }
+    toVote.sort(function (a, b) { var pa = PRI_ORDER.indexOf(priBand(a.priority)), pb = PRI_ORDER.indexOf(priBand(b.priority)); if (pa < 0) pa = 99; if (pb < 0) pb = 99; return pa - pb || String(a.name).localeCompare(String(b.name)); });
+    return { registered: registered, voted: votedN, newToday: newToday, hasAff: hasAff, hasPri: hasPri, affReg: affReg, affVoted: affVoted, precinct: rowsOf('precinct'), age: rowsOf('age', AGE_ORDER), gender: rowsOf('gender', GENDER_ORDER), priority: rowsOf('priority', PRI_ORDER.concat(['Other', 'None'])), toVote: toVote, bands: bands };
+  }
+  function toVoteCsv(snap) {
+    var lines = ['VUID,Name,Age,Gender,Precinct,Priority ID,Affiliated,Parent,Employee'];
+    snap.toVote.forEach(function (t) { lines.push([t.vuid, t.name, t.age, t.gender, t.precinct, t.priority, t.affiliated, t.parent, t.employee].map(csvEscape).join(',')); });
+    return lines.join('\r\n') + '\r\n';
+  }
+
+  function detect(aoa) {
+    for (var i = 0; i < profiles.length; i++) { var h = profiles[i].detect(aoa); if (h >= 0) return { profile: profiles[i], headerRow: h }; }
+    return null;
+  }
+
+  return { STD_COLS: STD_COLS, parseDate: parseDate, serialToDate: serialToDate, firstLastToStandard: firstLastToStandard, voteTypeFrom: voteTypeFrom, findHeaderRow: findHeaderRow, scanMeta: scanMeta, profiles: profiles, detect: detect, parsePdfLines: parsePdfLines, loadRV: loadRV, convert: convert, toCsv: toCsv, exceptionsCsv: exceptionsCsv, snapshot: snapshot, toVoteCsv: toVoteCsv, fmtDate: fmtDate };
+})();
+if (typeof module !== 'undefined' && module.exports) { module.exports = RollCore; }
+
+</script>
+<script>
+(function () {
+  'use strict';
+  if (typeof document === 'undefined') return;
+  var $ = function (id) { return document.getElementById(id); };
+  var C = RollCore;
+  var state = { roster: null, rosterName: '', rv: null, rvName: '', result: null, snap: null, downloads: undefined };
+
+  if (window.pdfjsLib) { try { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; } catch (e) {} }
+
+  function setStatus(t) { $('status').textContent = t || ''; }
+  function toast(t, id) { var el = $(id || 'toast'); el.textContent = t || ''; if (t) setTimeout(function () { if (el.textContent === t) el.textContent = ''; }, 6000); }
+  function esc(s) { return String(s === null || s === undefined ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function ext(name) { var m = String(name || '').toLowerCase().match(/\.([a-z0-9]+)$/); return m ? m[1] : ''; }
+  function hideSnapshot() { $('snapshot').classList.add('hidden'); state.snap = null; }
+
+  function readAsArrayBuffer(file) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(new Error('Could not read ' + file.name)); }; r.readAsArrayBuffer(file); }); }
+  function readAsText(file) { return new Promise(function (res, rej) { var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(new Error('Could not read ' + file.name)); }; r.readAsText(file); }); }
+
+  function aoaFromXlsx(buf) {
+    var wb = XLSX.read(buf, { type: 'array', cellDates: false });
+    var ws = wb.Sheets[wb.SheetNames[0]];
+    return XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: '' });
+  }
+  function aoaFromCsv(text) { return Papa.parse(String(text).replace(/^﻿/, '').trim(), { skipEmptyLines: false }).data; }
+
+  async function pdfToLines(buf) {
+    var pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+    var lines = [];
+    for (var p = 1; p <= pdf.numPages; p++) {
+      var page = await pdf.getPage(p); var tc = await page.getTextContent();
+      var rows = {};
+      tc.items.forEach(function (it) { if (!it.str || !it.str.trim()) return; var y = Math.round(it.transform[5] / 2) * 2; (rows[y] = rows[y] || []).push({ x: it.transform[4], w: it.width, s: it.str }); });
+      Object.keys(rows).map(Number).sort(function (a, b) { return b - a; }).forEach(function (y) {
+        var items = rows[y].sort(function (a, b) { return a.x - b.x; }); var line = ''; var lastEnd = null;
+        items.forEach(function (it) { if (lastEnd !== null) line += (it.x - lastEnd > 6) ? '  ' : ' '; line += it.s; lastEnd = it.x + it.w; });
+        lines.push(line);
+      });
+    }
+    return lines;
+  }
+
+  async function loadRoster(file) {
+    setStatus('Reading ' + file.name + '…');
+    var e = ext(file.name); var roster;
+    try {
+      if (e === 'pdf') {
+        if (!window.pdfjsLib) throw new Error('PDF reader did not load. Paste the PDF text instead.');
+        var lines = await pdfToLines(await readAsArrayBuffer(file));
+        roster = { kind: 'pdf', lines: lines };
+      } else if (e === 'xlsx' || e === 'xls') {
+        roster = { kind: 'table', aoa: aoaFromXlsx(await readAsArrayBuffer(file)) };
+      } else {
+        var text = await readAsText(file);
+        roster = /\d{10}/.test(text) && !/,|\t/.test(text.split('\n').slice(0, 5).join('')) ? { kind: 'pdf', lines: text.split(/\r?\n/) } : { kind: 'table', aoa: aoaFromCsv(text) };
+      }
+    } catch (err) { setStatus(err.message || String(err)); return; }
+    state.roster = roster; state.rosterName = file.name;
+    $('zoneRoster').classList.add('loaded');
+    $('rosterFile').innerHTML = 'Loaded <strong>' + esc(file.name) + '</strong>' + (roster.kind === 'pdf' ? ' (' + roster.lines.length + ' text lines)' : ' (' + roster.aoa.length + ' rows)');
+    $('btnRun').disabled = false; setStatus('');
+    prefill(); run();
+  }
+  async function loadRV(file) {
+    setStatus('Reading ' + file.name + '…');
+    try {
+      var e = ext(file.name);
+      var aoa = (e === 'xlsx' || e === 'xls') ? aoaFromXlsx(await readAsArrayBuffer(file)) : aoaFromCsv(await readAsText(file));
+      var rv = C.loadRV(aoa);
+      if (!rv) { setStatus('No VUID column found in ' + file.name + '. The RV needs a VUID (or Voter_ID) column.'); return; }
+      state.rv = rv; state.rvName = file.name;
+      $('zoneRV').classList.add('loaded');
+      $('rvFile').innerHTML = 'Loaded <strong>' + esc(file.name) + '</strong> (' + rv.count.toLocaleString() + ' voters' + (rv.hasEnrich ? ', with Age / Gender / Precinct' : '') + ')';
+      setStatus(''); if (state.roster) run();
+    } catch (err) { setStatus(err.message || String(err)); }
+  }
+
+  function prefill() {
+    var r = state.roster; if (!r || r.kind !== 'table') { if (r && r.kind === 'pdf') { var m = r.lines.slice(0, 3).join(' ').match(/([A-Z][A-Za-z.'-]+) County\b/); if (m && !$('county').value) $('county').value = m[1]; } return; }
+    var det = C.detect(r.aoa); if (!det) return;
+    var meta = C.scanMeta(r.aoa, det.headerRow);
+    if (meta.controlTotal && !$('controlTotal').value) $('controlTotal').value = meta.controlTotal;
+    if (meta.electionDate && !$('electionDate').value) $('electionDate').value = C.fmtDate(meta.electionDate);
+    if (!$('county').value) { var nm = state.rosterName.match(/^([A-Za-z]+)[_\- ]/); if (nm && !/^(gisd|isd|voters|roll|daily)$/i.test(nm[1])) $('county').value = nm[1]; }
+    if (!$('dateVoted').value) { var d = state.rosterName.match(/(\d{1,2})[_\-](\d{1,2})[_\-](\d{2,4})/) || state.rosterName.match(/(\d{4})(\d{2})(\d{2})/); if (d) { var dt = d[1].length === 4 ? new Date(Date.UTC(+d[1], +d[2] - 1, +d[3])) : C.parseDate(d[1] + '/' + d[2] + '/' + d[3]); if (dt) $('dateVoted').value = C.fmtDate(dt); } }
+  }
+
+  function opts() {
+    return { county: $('county').value.trim(), controlTotal: parseInt($('controlTotal').value, 10) || 0, voteTypeOverride: $('voteType').value, dateOverride: $('dateVoted').value ? C.parseDate($('dateVoted').value) : null, electionDate: $('electionDate').value ? C.parseDate($('electionDate').value) : null };
+  }
+
+  function run() {
+    var r = state.roster; if (!r) return;
+    var o = opts(); var parsed; var profileLabel; var headerNote = '';
+    if (r.kind === 'pdf') {
+      parsed = C.parsePdfLines(r.lines, o); profileLabel = 'Typed PDF, check-in list';
+      if (parsed.meta.juri) headerNote += ' Jurisdiction in header: ' + parsed.meta.juri + '.';
+      if (parsed.meta.fileDate) headerNote += ' Report date ' + C.fmtDate(parsed.meta.fileDate) + '.';
+    } else {
+      var det = C.detect(r.aoa);
+      if (!det) { showNoProfile(r.aoa); return; }
+      var meta = C.scanMeta(r.aoa, det.headerRow);
+      if (!o.electionDate && meta.electionDate) o.electionDate = meta.electionDate;
+      if (!o.controlTotal && meta.controlTotal) o.controlTotal = meta.controlTotal;
+      parsed = det.profile.parse(r.aoa, det.headerRow, o); profileLabel = det.profile.label;
+      headerNote = ' Header found on row ' + (det.headerRow + 1) + (det.headerRow ? ', ' + det.headerRow + ' metadata row' + (det.headerRow > 1 ? 's' : '') + ' skipped' : '') + '.' + (meta.electionName ? ' ' + meta.electionName + '.' : '');
+    }
+    if (!parsed.rows.length) { $('results').classList.remove('hidden'); $('detected').innerHTML = '<b>Detected:</b> ' + esc(profileLabel) + '.' + esc(headerNote) + '<br>No voter rows found. Check that the file has 10-digit VUIDs, or paste the text and try again.'; $('checks').innerHTML = ''; $('stats').innerHTML = ''; $('preview').innerHTML = ''; $('exceptions').innerHTML = ''; hideSnapshot(); return; }
+    var res = C.convert(parsed, state.rv, o); state.result = res;
+    render(profileLabel, headerNote, parsed, res);
+  }
+
+  function showNoProfile(aoa) {
+    $('results').classList.remove('hidden');
+    var head = (aoa[0] || []).slice(0, 12).map(esc).join(' | ');
+    $('detected').innerHTML = '<b>No profile matched.</b> The first row reads: ' + head + '<br>A roster needs an ID column (Voter_ID, VUID, State ID) and a name column. Add a rule for this county’s layout, or paste the text if it came from a PDF.';
+    $('checks').innerHTML = ''; $('stats').innerHTML = ''; $('preview').innerHTML = ''; $('exceptions').innerHTML = ''; hideSnapshot();
+  }
+
+  function render(profileLabel, headerNote, parsed, res) {
+    $('results').classList.remove('hidden');
+    var map = parsed.mapping.filter(function (m) { return m[1]; }).map(function (m) { return '<tr><td>' + esc(m[0]) + '</td><td class="muted">' + esc(m[1]) + '</td></tr>'; }).join('');
+    $('detected').innerHTML = '<b>Detected:</b> ' + esc(profileLabel) + '.' + esc(headerNote) + (state.rv ? ' Matched against ' + esc(state.rvName) + '.' : '') + '<table>' + map + '</table>';
+    $('checks').innerHTML = res.checks.map(function (c) { return '<li class="' + c.status + '"><span class="tag">' + { pass: 'Pass', warn: 'Check', fail: 'Fail' }[c.status] + '</span><span>' + esc(c.text) + '</span></li>'; }).join('');
+    var s = res.stats; var statHtml = '<div class="stat"><b>' + s.rows.toLocaleString() + '</b><span>rows in roll</span></div>';
+    Object.keys(res.byType).forEach(function (k) { statHtml += '<div class="stat"><b>' + res.byType[k].toLocaleString() + '</b><span>' + esc(k) + '</span></div>'; });
+    if (state.rv) statHtml += '<div class="stat"><b>' + s.matched.toLocaleString() + '</b><span>matched to RV</span></div><div class="stat"><b>' + (s.rows - s.matched).toLocaleString() + '</b><span>no match</span></div>';
+    var dates = Object.keys(res.byDate).sort(); if (dates.length > 1) statHtml += '<div class="stat"><b>' + dates.length + '</b><span>dates (' + esc(dates[0]) + ' to ' + esc(dates[dates.length - 1]) + ')</span></div>';
+    $('stats').innerHTML = statHtml;
+    var cols = C.STD_COLS.slice(); var extra = state.rv ? ['Match'] : [];
+    var head = '<tr>' + cols.concat(extra).map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>';
+    var limit = 50;
+    var body = res.out.slice(0, limit).map(function (o) {
+      var tds = cols.map(function (c) { return '<td' + (c === 'VUID' ? ' class="vuid"' : '') + '>' + esc(o.std[c]) + '</td>'; }).join('');
+      if (state.rv) tds += '<td class="m-' + esc(o.match.split(' ')[0]) + '">' + esc(o.match) + '</td>';
+      return '<tr>' + tds + '</tr>';
+    }).join('');
+    $('preview').innerHTML = head + body;
+    $('previewNote').textContent = res.out.length > limit ? '(first ' + limit + ' of ' + res.out.length.toLocaleString() + ' rows; the saved file has all of them)' : '(' + res.out.length + ' rows)';
+    if (res.exceptions.length) {
+      $('exHead').textContent = 'Exceptions (' + res.exceptions.length.toLocaleString() + ')';
+      $('exceptions').innerHTML = '<tr><th>Row</th><th>VUID</th><th>Name</th><th>Source precinct</th><th>Polling place</th><th>Issue</th></tr>' + res.exceptions.slice(0, 200).map(function (e) { return '<tr><td>' + e.row + '</td><td class="vuid">' + esc(e.vuid) + '</td><td>' + esc(e.name) + '</td><td>' + esc(e.sourcePrecinct) + '</td><td>' + esc(e.polling) + '</td><td>' + esc(e.issue) + '</td></tr>'; }).join('');
+    } else { $('exHead').textContent = 'Exceptions'; $('exceptions').innerHTML = '<tr><td class="muted">None. Every row passed every check.</td></tr>'; }
+    renderSnapshot(res);
+    updateSaveButtons();
+  }
+
+  function selectedBands() { var v = $('bands').value; return v === 'ALL' ? null : v.split(''); }
+  function pct(n, d) { return d ? (100 * n / d).toFixed(1) + '%' : '0.0%'; }
+  function renderSnapshot(res) {
+    var rv = state.rv;
+    if (!rv || !rv.hasEnrich) { hideSnapshot(); return; }
+    var bands = selectedBands();
+    var snap = C.snapshot(rv, res, bands); state.snap = snap;
+    $('snapshot').classList.remove('hidden');
+    var st = '<div class="stat"><b>' + snap.voted.toLocaleString() + '</b><span>voted so far, of ' + snap.registered.toLocaleString() + ' registered</span></div>' +
+      '<div class="stat"><b>' + pct(snap.voted, snap.registered) + '</b><span>turnout</span></div>' +
+      '<div class="stat"><b>' + snap.newToday.toLocaleString() + '</b><span>new voters in this file</span></div>';
+    if (snap.hasAff) st += '<div class="stat"><b>' + pct(snap.affVoted, snap.voted) + '</b><span>affiliated share of turnout</span></div><div class="stat"><b>' + pct(snap.affVoted, snap.affReg) + '</b><span>affiliated turnout (' + snap.affVoted.toLocaleString() + ' of ' + snap.affReg.toLocaleString() + ')</span></div>';
+    $('snapStats').innerHTML = st;
+    function mini(title, rows, cap) {
+      var shown = rows.slice(0, cap || rows.length); var rest = rows.slice(cap || rows.length);
+      if (rest.length) { var o = rest.reduce(function (a, b) { a.registered += b.registered; a.voted += b.voted; return a; }, { label: 'Other (' + rest.length + ' more)', registered: 0, voted: 0 }); o.pct = o.registered ? o.voted / o.registered : 0; shown.push(o); }
+      return '<div class="mini"><h3>' + esc(title) + '</h3><table><tr><th></th><th>Registered</th><th>Voted</th><th>Turnout</th></tr>' + shown.map(function (r) { return '<tr><td>' + esc(r.label) + '</td><td class="num">' + r.registered.toLocaleString() + '</td><td class="num">' + r.voted.toLocaleString() + '</td><td><span class="bar"><span style="width:' + Math.round(r.pct * 100) + '%"></span></span>' + (100 * r.pct).toFixed(1) + '%</td></tr>'; }).join('') + '</table></div>';
+    }
+    $('snapGrid').innerHTML = mini('By precinct', snap.precinct, 10) + mini('By age', snap.age) + mini('By gender', snap.gender) + (snap.hasPri ? mini('By probability band', snap.priority) : '');
+    var tv = snap.toVote; var limit = 50;
+    $('toVoteHead').textContent = 'Still to vote' + (snap.hasPri ? (bands ? ', bands ' + bands.join(' and ') : ', every band') : '') + ': ' + tv.length.toLocaleString() + ' voters' + (tv.length > limit ? ' (first ' + limit + ' shown; the saved file has all of them)' : '');
+    $('toVote').innerHTML = '<tr><th>VUID</th><th>Name</th><th>Age</th><th>Gender</th><th>Precinct</th><th>Priority</th><th>Affiliated</th><th>Parent</th></tr>' + tv.slice(0, limit).map(function (t) { return '<tr><td class="vuid">' + esc(t.vuid) + '</td><td>' + esc(t.name) + '</td><td>' + esc(t.age) + '</td><td>' + esc(t.gender) + '</td><td>' + esc(t.precinct) + '</td><td>' + esc(t.priority) + '</td><td>' + esc(t.affiliated) + '</td><td>' + esc(t.parent) + '</td></tr>'; }).join('');
+    if (!tv.length) $('toVote').innerHTML += '<tr><td class="muted" colspan="8">Nobody left in these bands.</td></tr>';
+  }
+
+  function baseName() { var n = state.rosterName.replace(/\.[^.]+$/, ''); var c = $('county').value.trim(); return (c ? c + '_' : '') + (n || 'roll'); }
+  function updateSaveButtons() { var on = state.downloads !== null; ['btnSaveRoll', 'btnSaveEx', 'btnSaveToVote'].forEach(function (id) { $(id).classList.toggle('hidden', !on); }); }
+  function insideClaude() { return !!(window.claude && window.claude.use); }
+  (async function () {
+    if (!insideClaude()) { state.downloads = undefined; updateSaveButtons(); return; } // standalone page: plain browser download
+    try { state.downloads = await window.claude.use('downloads'); } catch (e) { state.downloads = null; }
+    updateSaveButtons();
+  })();
+  function blobSave(filename, data, toastId) {
+    var blob = new Blob([data], { type: 'text/csv;charset=utf-8' }); var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click();
+    setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 1500); toast('Saved ' + filename, toastId);
+  }
+  async function save(filename, data, toastId) {
+    if (!state.result) return;
+    if (!insideClaude()) { blobSave(filename, data, toastId); return; }
+    if (!state.downloads) { toast('Saving is not available in this view. Use Copy instead.', toastId); return; }
+    try { var r = await state.downloads.save({ filename: filename, data: data }); if (r && r.status === 'saved') toast('Saved ' + filename, toastId); }
+    catch (err) { toast(err && err.code === 'declined' ? 'Save cancelled.' : 'Could not save' + (err && err.message ? ': ' + err.message : '.'), toastId); }
+  }
+  async function copyText(text, msg, toastId) { try { await navigator.clipboard.writeText(text); toast(msg, toastId); } catch (e) { toast('Clipboard blocked by the browser.', toastId); } }
+  $('btnSaveRoll').addEventListener('click', function () { save(baseName() + '_standard_roll.csv', C.toCsv(state.result)); });
+  $('btnSaveEx').addEventListener('click', function () { save(baseName() + '_exceptions.csv', C.exceptionsCsv(state.result)); });
+  $('btnCopy').addEventListener('click', function () { if (!state.result) return; copyText(C.toCsv(state.result), 'Copied ' + state.result.out.length.toLocaleString() + ' rows. Paste into Excel or the eRolls Aggregate tab.'); });
+  $('btnSaveToVote').addEventListener('click', function () { if (!state.snap) return; save(baseName() + '_still_to_vote.csv', C.toVoteCsv(state.snap), 'snapToast'); });
+  $('btnCopyToVote').addEventListener('click', function () { if (!state.snap) return; copyText(C.toVoteCsv(state.snap), 'Copied ' + state.snap.toVote.length.toLocaleString() + ' voters still to vote.', 'snapToast'); });
+  $('bands').addEventListener('change', function () { if (state.result) renderSnapshot(state.result); });
+
+  // drag and drop
+  function wireZone(zone, input, handler) {
+    ['dragenter', 'dragover'].forEach(function (ev) { zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.add('hot'); }); });
+    ['dragleave', 'drop'].forEach(function (ev) { zone.addEventListener(ev, function (e) { e.preventDefault(); zone.classList.remove('hot'); }); });
+    zone.addEventListener('drop', function (e) { var f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) handler(f); });
+    input.addEventListener('change', function () { if (input.files && input.files[0]) handler(input.files[0]); input.value = ''; });
+  }
+  wireZone($('zoneRoster'), $('fileRoster'), loadRoster);
+  wireZone($('zoneRV'), $('fileRV'), loadRV);
+  $('btnRun').addEventListener('click', run);
+  ['county', 'controlTotal', 'voteType', 'dateVoted', 'electionDate'].forEach(function (id) { $(id).addEventListener('change', function () { if (state.roster) run(); }); });
+
+  $('btnPaste').addEventListener('click', function (e) { e.stopPropagation(); $('pasteBox').classList.toggle('hidden'); });
+  $('btnUseText').addEventListener('click', function () {
+    var t = $('pdfText').value; if (!t.trim()) { setStatus('Paste the PDF text first.'); return; }
+    state.roster = { kind: 'pdf', lines: t.split(/\r?\n/) }; state.rosterName = 'pasted_text.txt';
+    $('zoneRoster').classList.add('loaded'); $('rosterFile').innerHTML = 'Loaded <strong>pasted text</strong> (' + state.roster.lines.length + ' lines)';
+    $('btnRun').disabled = false; prefill(); run();
+  });
+
+  // synthetic sample in the Lampasas layout, plus a synthetic Local RV so the snapshot shows: fake VUIDs and names
+  $('btnSample').addEventListener('click', function (e) {
+    e.stopPropagation();
+    var hdr = ['Voter_ID', 'Voter_Name', 'Address', 'Issue_Type', 'Ballot_Style_Type', 'Ballot_Party', 'Ward', 'Precinct', 'Polling_Place', 'Timestamp', 'Voter_ID2', 'Voter_Name2', 'Captured_Reason'];
+    var names = ['SAMPLE, ADA ONE', 'SAMPLE, BEN TWO', 'SAMPLE, CARA THREE', 'SAMPLE, DEV FOUR', 'SAMPLE, EVE FIVE', 'SAMPLE, FINN SIX', 'SAMPLE, GIA SEVEN', 'SAMPLE, HAL EIGHT'];
+    var aoa = [['Election_Name', 'Election_Date', '', 'Net_Total_Voters_By_Polls'], ['Sample Election 2026-05-02', 46144, '', 8], ['', '', '', ''], hdr];
+    names.forEach(function (n, i) {
+      var vuid = i === 5 ? '200000000' : String(2000000000 + i * 7919); // one deliberately short VUID
+      var pp = i === 6 ? 'Mail Ballot - Elections Office' : 'EV-EV-Sample County Elections Office';
+      aoa.push([vuid, n, (100 + i) + ' SAMPLE ST, SAMPLE, TX 76550', 'Standard', 'Regular', 'NONPARTISAN', '', 'S ' + (1 + i % 3) + '.' + (1 + i % 2), pp, 46139.33 + i * 0.03, vuid, n, '']);
+    });
+    aoa.push(aoa[aoa.length - 1].slice()); // one deliberate duplicate row
+    state.roster = { kind: 'table', aoa: aoa }; state.rosterName = 'Sample_EV_April_27_2026.xlsx';
+    $('zoneRoster').classList.add('loaded'); $('rosterFile').innerHTML = 'Loaded <strong>synthetic sample</strong> (9 rows: one short VUID, one duplicate, one mail ballot)';
+    if (!state.rv) {
+      var rvAoa = [['VUID', 'Name', 'Age', 'Gender', 'Precinct', 'Priority ID Single', 'Affiliated', 'Parent', 'VOTE TYPE', 'DATE Voted']];
+      var pri = ['A', 'B', 'C', 'D', 'Y'];
+      for (var k = 0; k < 120; k++) {
+        var id = String(2000000000 + k * 7919); var voted = k % 9 === 0;
+        rvAoa.push([id, 'SAMPLE, VOTER ' + (k + 1), 18 + (k * 37) % 70, k % 2 ? 'F' : 'M', 'P ' + (101 + k % 6), pri[k % 5], k % 4 === 0 ? 'TRUE' : 'FALSE', k % 5 === 0 ? 'TRUE' : 'FALSE', voted ? 'ABS' : '', voted ? '2026-04-21' : '']);
+      }
+      state.rv = C.loadRV(rvAoa); state.rvName = 'Sample_Local_RV.xlsx';
+      $('zoneRV').classList.add('loaded'); $('rvFile').innerHTML = 'Loaded <strong>synthetic Local RV</strong> (120 fake voters, 14 already recorded as voted by mail)';
+    }
+    $('btnRun').disabled = false; $('controlTotal').value = ''; $('county').value = 'Sample'; prefill(); run();
+  });
+})();
+</script>
+</body>
+</html>
